@@ -79,11 +79,11 @@ public class Main {
         return new File(currentDirectory, redirectFile);
     }
 
-    // returns [command, stdoutFile, stderrFile]
     private static String[] splitRedirection(String input) {
         String cmd = input;
         String stdoutFile = null;
         String stderrFile = null;
+        boolean appendStdout = false;
 
         int idx2err = cmd.indexOf(" 2> ");
         if (idx2err != -1) {
@@ -91,18 +91,30 @@ public class Main {
             cmd = cmd.substring(0, idx2err);
         }
 
-        int idx1 = cmd.indexOf(" 1> ");
-        int idx2 = cmd.indexOf(" > ");
+        int idxApp1 = cmd.indexOf(" 1>> ");
+        int idxApp2 = cmd.indexOf(" >> ");
 
-        if (idx1 != -1 && (idx2 == -1 || idx1 < idx2)) {
-            stdoutFile = cmd.substring(idx1 + 4).trim();
-            cmd = cmd.substring(0, idx1);
-        } else if (idx2 != -1) {
-            stdoutFile = cmd.substring(idx2 + 3).trim();
-            cmd = cmd.substring(0, idx2);
+        if (idxApp1 != -1 && (idxApp2 == -1 || idxApp1 < idxApp2)) {
+            stdoutFile = cmd.substring(idxApp1 + 5).trim();
+            cmd = cmd.substring(0, idxApp1);
+            appendStdout = true;
+        } else if (idxApp2 != -1) {
+            stdoutFile = cmd.substring(idxApp2 + 4).trim();
+            cmd = cmd.substring(0, idxApp2);
+            appendStdout = true;
+        } else {
+            int idx1 = cmd.indexOf(" 1> ");
+            int idx2 = cmd.indexOf(" > ");
+            if (idx1 != -1 && (idx2 == -1 || idx1 < idx2)) {
+                stdoutFile = cmd.substring(idx1 + 4).trim();
+                cmd = cmd.substring(0, idx1);
+            } else if (idx2 != -1) {
+                stdoutFile = cmd.substring(idx2 + 3).trim();
+                cmd = cmd.substring(0, idx2);
+            }
         }
 
-        return new String[] { cmd, stdoutFile, stderrFile };
+        return new String[] { cmd, stdoutFile, stderrFile, appendStdout ? "1" : "0" };
     }
 
     public static void main(String[] args) {
@@ -119,6 +131,7 @@ public class Main {
             input = redirParts[0].trim();
             String redirectFile = redirParts[1];
             String stderrFile = redirParts[2];
+            boolean appendStdout = redirParts[3].equals("1");
             boolean redirect = redirectFile != null;
             boolean redirectErr = stderrFile != null;
 
@@ -127,7 +140,7 @@ public class Main {
             if (input.equals("pwd")) {
                 String output = currentDirectory.getAbsolutePath();
                 if (redirect) {
-                    try (PrintWriter w = new PrintWriter(new FileWriter(getOutputFile(currentDirectory, redirectFile)))) {
+                    try (PrintWriter w = new PrintWriter(new FileWriter(getOutputFile(currentDirectory, redirectFile), appendStdout))) {
                         w.println(output);
                     } catch (Exception e) { e.printStackTrace(); }
                 } else {
@@ -156,23 +169,24 @@ public class Main {
             }
 
             if (input.startsWith("echo ")) {
-    List<String> echoArgs = parseArguments(input.substring(5));
-    String output = String.join(" ", echoArgs);
+                List<String> echoArgs = parseArguments(input.substring(5));
+                String output = String.join(" ", echoArgs);
 
-    if (redirectErr) {
-        try { getOutputFile(currentDirectory, stderrFile).createNewFile(); }
-        catch (Exception e) { e.printStackTrace(); }
-    }
+                if (redirectErr) {
+                    try { getOutputFile(currentDirectory, stderrFile).createNewFile(); }
+                    catch (Exception e) { e.printStackTrace(); }
+                }
 
-    if (redirect) {
-        try (PrintWriter w = new PrintWriter(new FileWriter(getOutputFile(currentDirectory, redirectFile)))) {
-            w.println(output);
-        } catch (Exception e) { e.printStackTrace(); }
-    } else {
-        System.out.println(output);
-    }
-    continue;
-}
+                if (redirect) {
+                    try (PrintWriter w = new PrintWriter(new FileWriter(getOutputFile(currentDirectory, redirectFile), appendStdout))) {
+                        w.println(output);
+                    } catch (Exception e) { e.printStackTrace(); }
+                } else {
+                    System.out.println(output);
+                }
+                continue;
+            }
+
             if (input.startsWith("type ")) {
                 String command = input.substring(5);
                 if (command.equals("echo") || command.equals("exit") || command.equals("type")
@@ -208,7 +222,10 @@ public class Main {
                         ProcessBuilder pb = new ProcessBuilder(parts);
                         pb.directory(currentDirectory);
 
-                        if (redirect) pb.redirectOutput(getOutputFile(currentDirectory, redirectFile));
+                        if (redirect) {
+                            if (appendStdout) pb.redirectOutput(ProcessBuilder.Redirect.appendTo(getOutputFile(currentDirectory, redirectFile)));
+                            else pb.redirectOutput(getOutputFile(currentDirectory, redirectFile));
+                        }
                         if (redirectErr) pb.redirectError(getOutputFile(currentDirectory, stderrFile));
 
                         Process process = pb.start();
