@@ -153,8 +153,15 @@ public class Main {
             if (input.equals("exit")) break;
 
             if (input.equals("jobs")) {
-                for (Map.Entry<Integer, Process> entry : jobs.entrySet()) {
-                System.out.println("[" + entry.getKey() + "]+  Running                 " + jobNames.get(entry.getKey()) + " &");}
+                List<Integer> jobIds = new ArrayList<>(jobs.keySet());
+                for (int i = 0; i < jobIds.size(); i++) {
+                    int id = jobIds.get(i);
+                    String marker;
+                    if (i == jobIds.size() - 1) marker = "+";
+                    else if (i == jobIds.size() - 2) marker = "-";
+                    else marker = " ";
+                    System.out.println("[" + id + "]" + marker + "  Running                 " + jobNames.get(id) + " &");
+                }
                 continue;
             }
 
