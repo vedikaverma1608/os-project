@@ -84,11 +84,19 @@ public class Main {
         String stdoutFile = null;
         String stderrFile = null;
         boolean appendStdout = false;
+        boolean appendStderr = false;
 
-        int idx2err = cmd.indexOf(" 2> ");
-        if (idx2err != -1) {
-            stderrFile = cmd.substring(idx2err + 4).trim();
-            cmd = cmd.substring(0, idx2err);
+        int idx2errApp = cmd.indexOf(" 2>> ");
+        if (idx2errApp != -1) {
+            stderrFile = cmd.substring(idx2errApp + 5).trim();
+            cmd = cmd.substring(0, idx2errApp);
+            appendStderr = true;
+        } else {
+            int idx2err = cmd.indexOf(" 2> ");
+            if (idx2err != -1) {
+                stderrFile = cmd.substring(idx2err + 4).trim();
+                cmd = cmd.substring(0, idx2err);
+            }
         }
 
         int idxApp1 = cmd.indexOf(" 1>> ");
@@ -114,7 +122,7 @@ public class Main {
             }
         }
 
-        return new String[] { cmd, stdoutFile, stderrFile, appendStdout ? "1" : "0" };
+        return new String[] { cmd, stdoutFile, stderrFile, appendStdout ? "1" : "0", appendStderr ? "1" : "0" };
     }
 
     public static void main(String[] args) {
@@ -132,6 +140,7 @@ public class Main {
             String redirectFile = redirParts[1];
             String stderrFile = redirParts[2];
             boolean appendStdout = redirParts[3].equals("1");
+            boolean appendStderr = redirParts[4].equals("1");
             boolean redirect = redirectFile != null;
             boolean redirectErr = stderrFile != null;
 
@@ -173,8 +182,11 @@ public class Main {
                 String output = String.join(" ", echoArgs);
 
                 if (redirectErr) {
-                    try { getOutputFile(currentDirectory, stderrFile).createNewFile(); }
-                    catch (Exception e) { e.printStackTrace(); }
+                    try { 
+                        File f = getOutputFile(currentDirectory, stderrFile);
+                        if (!appendStderr) f.createNewFile();
+                        else new FileWriter(f, true).close();
+                    } catch (Exception e) { e.printStackTrace(); }
                 }
 
                 if (redirect) {
@@ -226,7 +238,10 @@ public class Main {
                             if (appendStdout) pb.redirectOutput(ProcessBuilder.Redirect.appendTo(getOutputFile(currentDirectory, redirectFile)));
                             else pb.redirectOutput(getOutputFile(currentDirectory, redirectFile));
                         }
-                        if (redirectErr) pb.redirectError(getOutputFile(currentDirectory, stderrFile));
+                        if (redirectErr) {
+                            if (appendStderr) pb.redirectError(ProcessBuilder.Redirect.appendTo(getOutputFile(currentDirectory, stderrFile)));
+                            else pb.redirectError(getOutputFile(currentDirectory, stderrFile));
+                        }
 
                         Process process = pb.start();
 
