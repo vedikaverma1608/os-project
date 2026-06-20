@@ -2,8 +2,41 @@ import java.util.Scanner;
 import java.io.File;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.util.ArrayList;
+import java.util.List;
 
 public class Main {
+
+    private static List<String> parseArguments(String input) {
+        List<String> args = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+
+        boolean inSingleQuotes = false;
+
+        for (int i = 0; i < input.length(); i++) {
+            char c = input.charAt(i);
+
+            if (c == '\'') {
+                inSingleQuotes = !inSingleQuotes;
+                continue;
+            }
+
+            if (c == ' ' && !inSingleQuotes) {
+                if (current.length() > 0) {
+                    args.add(current.toString());
+                    current.setLength(0);
+                }
+            } else {
+                current.append(c);
+            }
+        }
+
+        if (current.length() > 0) {
+            args.add(current.toString());
+        }
+
+        return args;
+    }
 
     public static void main(String[] args) {
 
@@ -37,28 +70,20 @@ public class Main {
                 File target;
 
                 if (pathArg.equals("~")) {
-
                     target = new File(System.getenv("HOME"));
-
                 } else if (new File(pathArg).isAbsolute()) {
-
                     target = new File(pathArg);
-
                 } else {
-
                     target = new File(currentDirectory, pathArg);
                 }
 
                 if (target.exists() && target.isDirectory()) {
-
                     try {
                         currentDirectory = target.getCanonicalFile();
                     } catch (Exception e) {
                         currentDirectory = target;
                     }
-
                 } else {
-
                     System.out.println(
                             "cd: " + pathArg +
                             ": No such file or directory");
@@ -69,7 +94,13 @@ public class Main {
 
             // echo
             if (input.startsWith("echo ")) {
-                System.out.println(input.substring(5));
+
+                List<String> echoArgs =
+                        parseArguments(input.substring(5));
+
+                System.out.println(
+                        String.join(" ", echoArgs));
+
                 continue;
             }
 
@@ -115,8 +146,15 @@ public class Main {
                 continue;
             }
 
-            // Run external programs
-            String[] parts = input.split(" ");
+            // external commands
+            List<String> partsList = parseArguments(input);
+
+            if (partsList.isEmpty()) {
+                continue;
+            }
+
+            String[] parts =
+                    partsList.toArray(new String[0]);
 
             String path = System.getenv("PATH");
             String[] directories = path.split(":");
@@ -131,7 +169,9 @@ public class Main {
 
                     try {
 
-                        ProcessBuilder pb = new ProcessBuilder(parts);
+                        ProcessBuilder pb =
+                                new ProcessBuilder(parts);
+
                         pb.directory(currentDirectory);
 
                         Process process = pb.start();
