@@ -24,29 +24,71 @@ public class Main {
                 continue;
             }
 
-            if (!inSingleQuotes && !inDoubleQuotes && c == '\\') {
+            if (inSingleQuotes) {
+                if (c == '\'') {
+                    inSingleQuotes = false;
+                } else {
+                    current.append(c);
+                }
+                continue;
+            }
+
+            if (inDoubleQuotes) {
+
+                if (c == '"') {
+                    inDoubleQuotes = false;
+                    continue;
+                }
+
+                if (c == '\\') {
+
+                    if (i + 1 < input.length()) {
+
+                        char next = input.charAt(i + 1);
+
+                        if (next == '\\'
+                                || next == '"'
+                                || next == '$'
+                                || next == '`') {
+
+                            current.append(next);
+                            i++;
+                            continue;
+                        }
+                    }
+
+                    current.append('\\');
+                    continue;
+                }
+
+                current.append(c);
+                continue;
+            }
+
+            if (c == '\'') {
+                inSingleQuotes = true;
+                continue;
+            }
+
+            if (c == '"') {
+                inDoubleQuotes = true;
+                continue;
+            }
+
+            if (c == '\\') {
                 escaped = true;
                 continue;
             }
 
-            if (c == '\'' && !inDoubleQuotes) {
-                inSingleQuotes = !inSingleQuotes;
-                continue;
-            }
-
-            if (c == '"' && !inSingleQuotes) {
-                inDoubleQuotes = !inDoubleQuotes;
-                continue;
-            }
-
-            if (c == ' ' && !inSingleQuotes && !inDoubleQuotes) {
+            if (c == ' ') {
                 if (current.length() > 0) {
                     args.add(current.toString());
                     current.setLength(0);
                 }
-            } else {
-                current.append(c);
+                continue;
             }
+
+            current.append(c);
         }
 
         if (current.length() > 0) {
