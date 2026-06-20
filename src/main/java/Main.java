@@ -2,6 +2,8 @@ import java.util.Scanner;
 import java.io.File;
 import java.io.BufferedReader;
 import java.io.InputStreamReader;
+import java.io.PrintWriter;
+import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -34,7 +36,6 @@ public class Main {
             }
 
             if (inDoubleQuotes) {
-
                 if (c == '"') {
                     inDoubleQuotes = false;
                     continue;
@@ -48,7 +49,6 @@ public class Main {
                                 || next == '"'
                                 || next == '$'
                                 || next == '`') {
-
                             current.append(next);
                             i++;
                             continue;
@@ -96,31 +96,72 @@ public class Main {
         return args;
     }
 
-    public static void main(String[] args) {
+    private static File getOutputFile(File currentDirectory, String redirectFile) {
+        File file = new File(redirectFile);
+        if (file.isAbsolute()) {
+            return file;
+        }
+        return new File(currentDirectory, redirectFile);
+    }
 
+    private static String[] splitRedirection(String input) {
+        int idx1 = input.indexOf(" 1> ");
+        int idx2 = input.indexOf(" > ");
+
+        if (idx1 != -1 && (idx2 == -1 || idx1 < idx2)) {
+            return new String[] {
+                    input.substring(0, idx1),
+                    input.substring(idx1 + 4)
+            };
+        }
+
+        if (idx2 != -1) {
+            return new String[] {
+                    input.substring(0, idx2),
+                    input.substring(idx2 + 3)
+            };
+        }
+
+        return new String[] { input, null };
+    }
+
+    public static void main(String[] args) {
         Scanner scanner = new Scanner(System.in);
 
-        File currentDirectory =
-                new File(System.getProperty("user.dir"));
+        File currentDirectory = new File(System.getProperty("user.dir"));
 
         while (true) {
-
             System.out.print("$ ");
             System.out.flush();
 
             String input = scanner.nextLine();
+
+            String[] redirParts = splitRedirection(input);
+            input = redirParts[0];
+            String redirectFile = redirParts[1];
+            boolean redirect = redirectFile != null;
 
             if (input.equals("exit")) {
                 break;
             }
 
             if (input.equals("pwd")) {
-                System.out.println(currentDirectory.getAbsolutePath());
+                String output = currentDirectory.getAbsolutePath();
+
+                if (redirect) {
+                    try (PrintWriter writer = new PrintWriter(new FileWriter(getOutputFile(currentDirectory, redirectFile)))) {
+                        writer.println(output);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    System.out.println(output);
+                }
+
                 continue;
             }
 
             if (input.startsWith("cd ")) {
-
                 String pathArg = input.substring(3);
                 File target;
 
@@ -139,27 +180,30 @@ public class Main {
                         currentDirectory = target;
                     }
                 } else {
-                    System.out.println(
-                            "cd: " + pathArg +
-                            ": No such file or directory");
+                    System.out.println("cd: " + pathArg + ": No such file or directory");
                 }
 
                 continue;
             }
 
             if (input.startsWith("echo ")) {
+                List<String> echoArgs = parseArguments(input.substring(5));
+                String output = String.join(" ", echoArgs);
 
-                List<String> echoArgs =
-                        parseArguments(input.substring(5));
-
-                System.out.println(
-                        String.join(" ", echoArgs));
+                if (redirect) {
+                    try (PrintWriter writer = new PrintWriter(new FileWriter(getOutputFile(currentDirectory, redirectFile)))) {
+                        writer.println(output);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+                } else {
+                    System.out.println(output);
+                }
 
                 continue;
             }
 
             if (input.startsWith("type ")) {
-
                 String command = input.substring(5);
 
                 if (command.equals("echo")
@@ -167,7 +211,6 @@ public class Main {
                         || command.equals("type")
                         || command.equals("pwd")
                         || command.equals("cd")) {
-
                     System.out.println(command + " is a shell builtin");
                     continue;
                 }
@@ -178,15 +221,10 @@ public class Main {
                 boolean found = false;
 
                 for (String dir : directories) {
-
                     File file = new File(dir, command);
 
                     if (file.exists() && file.canExecute()) {
-
-                        System.out.println(
-                                command + " is " +
-                                file.getAbsolutePath());
-
+                        System.out.println(command + " is " + file.getAbsolutePath());
                         found = true;
                         break;
                     }
@@ -213,39 +251,39 @@ public class Main {
             boolean found = false;
 
             for (String dir : directories) {
-
                 File file = new File(dir, parts[0]);
 
                 if (file.exists() && file.canExecute()) {
+                   try {
+    ProcessBuilder pb = new ProcessBuilder(parts);
+    pb.directory(currentDirectory);
 
-                    try {
+    if (redirect) {
+        pb.redirectOutput(getOutputFile(currentDirectory, redirectFile));
+    }
 
-                        ProcessBuilder pb =
-                                new ProcessBuilder(parts);
+    Process process = pb.start();
 
-                        pb.directory(currentDirectory);
+    if (!redirect) {
+        BufferedReader stdout = new BufferedReader(new InputStreamReader(process.getInputStream()));
+        String line;
+        while ((line = stdout.readLine()) != null) {
+            System.out.println(line);
+        }
+    }
 
-                        Process process = pb.start();
+    BufferedReader stderr = new BufferedReader(new InputStreamReader(process.getErrorStream()));
+    String line;
+    while ((line = stderr.readLine()) != null) {
+        System.err.println(line);
+    }
 
-                        BufferedReader reader =
-                                new BufferedReader(
-                                        new InputStreamReader(
-                                                process.getInputStream()));
-
-                        String line;
-
-                        while ((line = reader.readLine()) != null) {
-                            System.out.println(line);
-                        }
-
-                        process.waitFor();
-
-                    } catch (Exception e) {
-                        e.printStackTrace();
-                    }
-
-                    found = true;
-                    break;
+    process.waitFor();
+    found = true;
+} catch (Exception e) {
+    e.printStackTrace();
+} 
+break;
                 }
             }
 
@@ -257,3 +295,4 @@ public class Main {
         scanner.close();
     }
 }
+        
