@@ -35,10 +35,20 @@ public class Main {
 
                 String pathArg = input.substring(3);
 
-                File target = new File(pathArg);
+                File target;
+
+                if (new File(pathArg).isAbsolute()) {
+                    target = new File(pathArg);
+                } else {
+                    target = new File(currentDirectory, pathArg);
+                }
 
                 if (target.exists() && target.isDirectory()) {
-                    currentDirectory = target;
+                    try {
+                        currentDirectory = target.getCanonicalFile();
+                    } catch (Exception e) {
+                        currentDirectory = target;
+                    }
                 } else {
                     System.out.println(
                             "cd: " + pathArg +
@@ -113,7 +123,6 @@ public class Main {
                     try {
 
                         ProcessBuilder pb = new ProcessBuilder(parts);
-
                         pb.directory(currentDirectory);
 
                         Process process = pb.start();
