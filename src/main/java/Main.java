@@ -131,7 +131,6 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         File currentDirectory = new File(System.getProperty("user.dir"));
 
-        // job number -> process
         Map<Integer, Process> jobs = new LinkedHashMap<>();
         Map<Integer, String> jobNames = new LinkedHashMap<>();
         int nextJobId = 1;
@@ -258,10 +257,15 @@ public class Main {
                         if (redirect) {
                             if (appendStdout) pb.redirectOutput(ProcessBuilder.Redirect.appendTo(getOutputFile(currentDirectory, redirectFile)));
                             else pb.redirectOutput(getOutputFile(currentDirectory, redirectFile));
+                        } else {
+                            pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
                         }
+
                         if (redirectErr) {
                             if (appendStderr) pb.redirectError(ProcessBuilder.Redirect.appendTo(getOutputFile(currentDirectory, stderrFile)));
                             else pb.redirectError(getOutputFile(currentDirectory, stderrFile));
+                        } else {
+                            pb.redirectError(ProcessBuilder.Redirect.INHERIT);
                         }
 
                         Process process = pb.start();
@@ -272,18 +276,6 @@ public class Main {
                             jobNames.put(jobId, String.join(" ", parts));
                             System.out.println("[" + jobId + "] " + process.pid());
                         } else {
-                            if (!redirect) {
-                                BufferedReader stdout = new BufferedReader(new InputStreamReader(process.getInputStream()));
-                                String line;
-                                while ((line = stdout.readLine()) != null) System.out.println(line);
-                            }
-
-                            if (!redirectErr) {
-                                BufferedReader stderr = new BufferedReader(new InputStreamReader(process.getErrorStream()));
-                                String line;
-                                while ((line = stderr.readLine()) != null) System.err.println(line);
-                            }
-
                             process.waitFor();
                         }
 
