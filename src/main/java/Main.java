@@ -1,5 +1,7 @@
 import java.util.Scanner;
 import java.io.File;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 
 public class Main {
 
@@ -30,7 +32,6 @@ public class Main {
 
                 String command = input.substring(5);
 
-                // Built-in commands
                 if (command.equals("echo")
                         || command.equals("exit")
                         || command.equals("type")) {
@@ -39,7 +40,6 @@ public class Main {
                     continue;
                 }
 
-                // Search PATH
                 String path = System.getenv("PATH");
                 String[] directories = path.split(":");
 
@@ -51,9 +51,7 @@ public class Main {
 
                     if (file.exists() && file.canExecute()) {
 
-                        System.out.println(
-                                command + " is " +
-                                file.getAbsolutePath());
+                        System.out.println(command + " is " + file.getAbsolutePath());
 
                         found = true;
                         break;
@@ -67,8 +65,50 @@ public class Main {
                 continue;
             }
 
-            // Invalid command
-            System.out.println(input + ": command not found");
+            // Run external program
+            String[] parts = input.split(" ");
+
+            String path = System.getenv("PATH");
+            String[] directories = path.split(":");
+
+            boolean found = false;
+
+            for (String dir : directories) {
+
+                File file = new File(dir, parts[0]);
+
+                if (file.exists() && file.canExecute()) {
+
+                    try {
+
+                        ProcessBuilder pb = new ProcessBuilder(parts);
+                        Process process = pb.start();
+
+                        BufferedReader reader =
+                                new BufferedReader(
+                                        new InputStreamReader(
+                                                process.getInputStream()));
+
+                        String line;
+
+                        while ((line = reader.readLine()) != null) {
+                            System.out.println(line);
+                        }
+
+                        process.waitFor();
+
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
+
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                System.out.println(input + ": command not found");
+            }
         }
 
         scanner.close();
