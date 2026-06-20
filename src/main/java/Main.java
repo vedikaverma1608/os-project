@@ -6,6 +6,8 @@ import java.io.PrintWriter;
 import java.io.FileWriter;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
 public class Main {
 
@@ -129,6 +131,11 @@ public class Main {
         Scanner scanner = new Scanner(System.in);
         File currentDirectory = new File(System.getProperty("user.dir"));
 
+        // job number -> process
+        Map<Integer, Process> jobs = new LinkedHashMap<>();
+        Map<Integer, String> jobNames = new LinkedHashMap<>();
+        int nextJobId = 1;
+
         while (true) {
             System.out.print("$ ");
             System.out.flush();
@@ -145,6 +152,13 @@ public class Main {
             boolean redirectErr = stderrFile != null;
 
             if (input.equals("exit")) break;
+
+            if (input.equals("jobs")) {
+                for (Map.Entry<Integer, Process> entry : jobs.entrySet()) {
+                    System.out.println("[" + entry.getKey() + "] Running " + jobNames.get(entry.getKey()));
+                }
+                continue;
+            }
 
             if (input.equals("pwd")) {
                 String output = currentDirectory.getAbsolutePath();
@@ -182,7 +196,7 @@ public class Main {
                 String output = String.join(" ", echoArgs);
 
                 if (redirectErr) {
-                    try { 
+                    try {
                         File f = getOutputFile(currentDirectory, stderrFile);
                         if (!appendStderr) f.createNewFile();
                         else new FileWriter(f, true).close();
@@ -202,7 +216,7 @@ public class Main {
             if (input.startsWith("type ")) {
                 String command = input.substring(5);
                 if (command.equals("echo") || command.equals("exit") || command.equals("type")
-                        || command.equals("pwd") || command.equals("cd")) {
+                        || command.equals("pwd") || command.equals("cd") || command.equals("jobs")) {
                     System.out.println(command + " is a shell builtin");
                     continue;
                 }
@@ -222,6 +236,13 @@ public class Main {
 
             List<String> partsList = parseArguments(input);
             if (partsList.isEmpty()) continue;
+
+            boolean background = false;
+            if (partsList.get(partsList.size() - 1).equals("&")) {
+                background = true;
+                partsList.remove(partsList.size() - 1);
+            }
+
             String[] parts = partsList.toArray(new String[0]);
 
             String path = System.getenv("PATH");
@@ -245,19 +266,27 @@ public class Main {
 
                         Process process = pb.start();
 
-                        if (!redirect) {
-                            BufferedReader stdout = new BufferedReader(new InputStreamReader(process.getInputStream()));
-                            String line;
-                            while ((line = stdout.readLine()) != null) System.out.println(line);
+                        if (background) {
+                            int jobId = nextJobId++;
+                            jobs.put(jobId, process);
+                            jobNames.put(jobId, String.join(" ", parts));
+                            System.out.println("[" + jobId + "] " + process.pid());
+                        } else {
+                            if (!redirect) {
+                                BufferedReader stdout = new BufferedReader(new InputStreamReader(process.getInputStream()));
+                                String line;
+                                while ((line = stdout.readLine()) != null) System.out.println(line);
+                            }
+
+                            if (!redirectErr) {
+                                BufferedReader stderr = new BufferedReader(new InputStreamReader(process.getErrorStream()));
+                                String line;
+                                while ((line = stderr.readLine()) != null) System.err.println(line);
+                            }
+
+                            process.waitFor();
                         }
 
-                        if (!redirectErr) {
-                            BufferedReader stderr = new BufferedReader(new InputStreamReader(process.getErrorStream()));
-                            String line;
-                            while ((line = stderr.readLine()) != null) System.err.println(line);
-                        }
-
-                        process.waitFor();
                         found = true;
                     } catch (Exception e) { e.printStackTrace(); }
                     break;
