@@ -34,22 +34,31 @@ public class Main {
             if (input.startsWith("cd ")) {
 
                 String pathArg = input.substring(3);
-
                 File target;
 
-                if (new File(pathArg).isAbsolute()) {
+                if (pathArg.equals("~")) {
+
+                    target = new File(System.getenv("HOME"));
+
+                } else if (new File(pathArg).isAbsolute()) {
+
                     target = new File(pathArg);
+
                 } else {
+
                     target = new File(currentDirectory, pathArg);
                 }
 
                 if (target.exists() && target.isDirectory()) {
+
                     try {
                         currentDirectory = target.getCanonicalFile();
                     } catch (Exception e) {
                         currentDirectory = target;
                     }
+
                 } else {
+
                     System.out.println(
                             "cd: " + pathArg +
                             ": No such file or directory");
