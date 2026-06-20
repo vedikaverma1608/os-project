@@ -41,9 +41,7 @@ public class Main {
                 }
 
                 if (c == '\\') {
-
                     if (i + 1 < input.length()) {
-
                         char next = input.charAt(i + 1);
 
                         if (next == '\\'
@@ -207,8 +205,7 @@ public class Main {
                 continue;
             }
 
-            String[] parts =
-                    partsList.toArray(new String[0]);
+            String[] parts = partsList.toArray(new String[0]);
 
             String path = System.getenv("PATH");
             String[] directories = path.split(":");
