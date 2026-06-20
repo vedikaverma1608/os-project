@@ -9,6 +9,9 @@ public class Main {
 
         Scanner scanner = new Scanner(System.in);
 
+        File currentDirectory =
+                new File(System.getProperty("user.dir"));
+
         while (true) {
 
             System.out.print("$ ");
@@ -23,7 +26,25 @@ public class Main {
 
             // pwd
             if (input.equals("pwd")) {
-                System.out.println(System.getProperty("user.dir"));
+                System.out.println(currentDirectory.getAbsolutePath());
+                continue;
+            }
+
+            // cd
+            if (input.startsWith("cd ")) {
+
+                String pathArg = input.substring(3);
+
+                File target = new File(pathArg);
+
+                if (target.exists() && target.isDirectory()) {
+                    currentDirectory = target;
+                } else {
+                    System.out.println(
+                            "cd: " + pathArg +
+                            ": No such file or directory");
+                }
+
                 continue;
             }
 
@@ -41,7 +62,8 @@ public class Main {
                 if (command.equals("echo")
                         || command.equals("exit")
                         || command.equals("type")
-                        || command.equals("pwd")) {
+                        || command.equals("pwd")
+                        || command.equals("cd")) {
 
                     System.out.println(command + " is a shell builtin");
                     continue;
@@ -58,7 +80,9 @@ public class Main {
 
                     if (file.exists() && file.canExecute()) {
 
-                        System.out.println(command + " is " + file.getAbsolutePath());
+                        System.out.println(
+                                command + " is " +
+                                file.getAbsolutePath());
 
                         found = true;
                         break;
@@ -89,6 +113,9 @@ public class Main {
                     try {
 
                         ProcessBuilder pb = new ProcessBuilder(parts);
+
+                        pb.directory(currentDirectory);
+
                         Process process = pb.start();
 
                         BufferedReader reader =
