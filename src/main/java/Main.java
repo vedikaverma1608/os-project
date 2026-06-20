@@ -21,6 +21,12 @@ public class Main {
                 break;
             }
 
+            // pwd
+            if (input.equals("pwd")) {
+                System.out.println(System.getProperty("user.dir"));
+                continue;
+            }
+
             // echo
             if (input.startsWith("echo ")) {
                 System.out.println(input.substring(5));
@@ -34,7 +40,8 @@ public class Main {
 
                 if (command.equals("echo")
                         || command.equals("exit")
-                        || command.equals("type")) {
+                        || command.equals("type")
+                        || command.equals("pwd")) {
 
                     System.out.println(command + " is a shell builtin");
                     continue;
@@ -65,7 +72,7 @@ public class Main {
                 continue;
             }
 
-            // Run external program
+            // Run external programs
             String[] parts = input.split(" ");
 
             String path = System.getenv("PATH");
