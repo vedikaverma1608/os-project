@@ -13,9 +13,21 @@ public class Main {
 
         boolean inSingleQuotes = false;
         boolean inDoubleQuotes = false;
+        boolean escaped = false;
 
         for (int i = 0; i < input.length(); i++) {
             char c = input.charAt(i);
+
+            if (escaped) {
+                current.append(c);
+                escaped = false;
+                continue;
+            }
+
+            if (!inSingleQuotes && !inDoubleQuotes && c == '\\') {
+                escaped = true;
+                continue;
+            }
 
             if (c == '\'' && !inDoubleQuotes) {
                 inSingleQuotes = !inSingleQuotes;
@@ -58,18 +70,15 @@ public class Main {
 
             String input = scanner.nextLine();
 
-            // exit
             if (input.equals("exit")) {
                 break;
             }
 
-            // pwd
             if (input.equals("pwd")) {
                 System.out.println(currentDirectory.getAbsolutePath());
                 continue;
             }
 
-            // cd
             if (input.startsWith("cd ")) {
 
                 String pathArg = input.substring(3);
@@ -98,7 +107,6 @@ public class Main {
                 continue;
             }
 
-            // echo
             if (input.startsWith("echo ")) {
 
                 List<String> echoArgs =
@@ -110,7 +118,6 @@ public class Main {
                 continue;
             }
 
-            // type
             if (input.startsWith("type ")) {
 
                 String command = input.substring(5);
@@ -152,7 +159,6 @@ public class Main {
                 continue;
             }
 
-            // external commands
             List<String> partsList = parseArguments(input);
 
             if (partsList.isEmpty()) {
