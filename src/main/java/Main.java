@@ -154,8 +154,7 @@ public class Main {
 
             if (input.equals("jobs")) {
                 for (Map.Entry<Integer, Process> entry : jobs.entrySet()) {
-                    System.out.println("[" + entry.getKey() + "] Running " + jobNames.get(entry.getKey()));
-                }
+                System.out.println("[" + entry.getKey() + "]+  Running                 " + jobNames.get(entry.getKey()) + " &");}
                 continue;
             }
 
