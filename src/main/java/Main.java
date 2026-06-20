@@ -1,9 +1,17 @@
-import java.io.IOException;
+import java.util.Scanner;
 
 public class Main {
-    public static void main(String[] args) throws IOException {
+    public static void main(String[] args) {
 
-        System.out.print("$ ");
-        System.out.flush();
+        Scanner scanner = new Scanner(System.in);
+
+        while (true) {
+            System.out.print("$ ");
+            System.out.flush();
+
+            String input = scanner.nextLine();
+
+            System.out.println(input + ": command not found");
+        }
     }
 }
