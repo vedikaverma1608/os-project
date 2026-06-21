@@ -153,23 +153,40 @@ public class Main {
             if (input.equals("exit")) break;
 
             if (input.equals("jobs")) {
+                try { Thread.sleep(100); } catch (Exception e) {}
+
+                List<Integer> allIds = new ArrayList<>(jobs.keySet());
                 List<Integer> doneIds = new ArrayList<>();
-                for (Map.Entry<Integer, Process> entry : jobs.entrySet()) {
-                    if (!entry.getValue().isAlive()) doneIds.add(entry.getKey());
+                for (int id : allIds) {
+                    if (!jobs.get(id).isAlive()) doneIds.add(id);
                 }
+
+                List<Integer> runningIds = new ArrayList<>();
+                for (int id : allIds) {
+                    if (!doneIds.contains(id)) runningIds.add(id);
+                }
+
+                for (int id : runningIds) {
+                    System.out.println("[" + id + "]  Running                 " + jobNames.get(id) + " &");
+                }
+                for (int i = 0; i < runningIds.size(); i++) {
+                    int id = runningIds.get(i);
+                    String marker;
+                    if (doneIds.size() == 0) {
+                    if (i == runningIds.size() - 1) marker = "+";
+                    else if (i == runningIds.size() - 2) marker = "-";
+                    else marker = " ";
+            } else {
+                if (i == runningIds.size() - 1) marker = "-";
+                else marker = " ";
+             }
+            System.out.println("[" + id + "]" + marker + "  Running                 " + jobNames.get(id) + " &");
+        }
+
                 for (int id : doneIds) {
                     System.out.println("[" + id + "]+  Done                 " + jobNames.get(id));
                     jobs.remove(id);
                     jobNames.remove(id);
-                }
-                List<Integer> jobIds = new ArrayList<>(jobs.keySet());
-                for (int i = 0; i < jobIds.size(); i++) {
-                    int id = jobIds.get(i);
-                    String marker;
-                    if (i == jobIds.size() - 1) marker = "+";
-                    else if (i == jobIds.size() - 2) marker = "-";
-                    else marker = " ";
-                    System.out.println("[" + id + "]" + marker + "  Running                 " + jobNames.get(id) + " &");
                 }
                 continue;
             }
